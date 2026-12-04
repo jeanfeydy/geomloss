@@ -591,8 +591,8 @@ def sinkhorn_multiscale(
     )
 
     jumps = [len(eps_list) - 1]
-    for i, eps in enumerate(eps_list[2:]):
-        if cluster_scale**p > eps:
+    for i, eps_i in enumerate(eps_list[2:]):
+        if cluster_scale**p > eps_i:
             jumps = [i + 1]
             break
 
