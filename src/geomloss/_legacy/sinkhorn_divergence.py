@@ -100,14 +100,17 @@ def max_diameter(x, y):
     annealing heuristic.
 
     Args:
-        x ((N, D) Tensor): First point cloud.
-        y ((M, D) Tensor): Second point cloud.
+        x ((..., N, D) Tensor): First point cloud or batch of point clouds.
+        y ((..., M, D) Tensor): Second point cloud or batch of point clouds.
 
     Returns:
-        float: Upper bound on the largest distance between points `x[i]` and `y[j]`.
+        float: Upper bound on the largest distance between any two points
+        across both inputs and all batches.
     """
-    mins = torch.stack((x.min(dim=0)[0], y.min(dim=0)[0])).min(dim=0)[0]
-    maxs = torch.stack((x.max(dim=0)[0], y.max(dim=0)[0])).max(dim=0)[0]
+    dims_x = tuple(range(x.ndim - 1))
+    dims_y = tuple(range(y.ndim - 1))
+    mins = torch.minimum(x.amin(dim=dims_x), y.amin(dim=dims_y))
+    maxs = torch.maximum(x.amax(dim=dims_x), y.amax(dim=dims_y))
     diameter = (maxs - mins).norm().item()
     return diameter
 
@@ -154,8 +157,7 @@ def epsilon_schedule(p, diameter, blur, scaling):
 def scaling_parameters(x, y, p, blur, reach, diameter, scaling):
     r"""Turns high-level arguments into numerical values for the Sinkhorn loop."""
     if diameter is None:
-        D = x.shape[-1]
-        diameter = max_diameter(x.view(-1, D), y.view(-1, D))
+        diameter = max_diameter(x, y)
 
     eps = blur**p
     rho = None if reach is None else reach**p
